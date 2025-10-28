@@ -4,6 +4,10 @@ import "./globals.css";
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import Link from "next/link";
+import Image from "next/image";
+import styles from "@/components/search-form/search-form.module.css";
+import notFoundStyles from "./global-not-found.module.css";
+
 
 const poppinsFont = Poppins({
   subsets: ['latin'],
@@ -23,8 +27,20 @@ export default function NotFound() {
       <body className={`${poppinsFont.variable}`}>
         <Header />
         <main className="main">
-          <h1>Такой страницы нет!</h1>
-          <p>Попробуйте <Link href="/">сначала</Link></p>
+            <div className={notFoundStyles.container_404}>
+                <div className={notFoundStyles.ghost}>
+                    <Image src="4.svg" alt="Four" width={70} height={150} />
+                    <Image src="Ghost.svg" alt="Ghost" width={120} height={150} />
+                    <Image src="4.svg" alt="Four" width={70} height={150} />
+                </div>
+                <h1>Boo! Page missing!</h1>
+                <p>Whoops! This page must be a ghost - it&#39;s not here!</p>
+            </div>
+            <div className={notFoundStyles.button}>
+            <Link href="/">
+            <button type="submit" className={styles.searchSubmit}>Find shelter</button>
+            </Link>
+            </div>
         </main>
       </body>
     </html>
