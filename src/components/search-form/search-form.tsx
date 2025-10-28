@@ -4,11 +4,14 @@ import styles from "./search-form.module.css";
 
 import LabelledRadioButton from "../labelled-radio-button/labelled-radio-button";
 import NumericInput from "../numeric-input/numeric-input";
-import { useMemo, useReducer } from "react";
+import { ChangeEvent, useMemo, useReducer } from "react";
 import { SearchData, TravelType } from "@/types/search-data";
 import getValidationMessages from "./get-validation-messages";
 import { now } from "@/helpers/round-date";
 import { formatToYYYYMMDD } from "@/helpers/date-format";
+import InputWithSuggest from "../input-with-suggest/input-with-suggest";
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
+import { DataListOption } from "../../types/data-list";
 
 type SearchDataReducerAction =
   | { type: "SET_TRAVEL_TYPE", payload: TravelType }
@@ -18,8 +21,8 @@ type SearchDataReducerAction =
   | { type: "SET_DATE_DEPARTURE", payload: number }
   | { type: "SET_DATE_ARRIVAL", payload: number };
 
-function searchDataReducer(state: SearchData, {type, payload}: SearchDataReducerAction): SearchData {
-  switch(type) {
+function searchDataReducer(state: SearchData, { type, payload }: SearchDataReducerAction): SearchData {
+  switch (type) {
     case "SET_TRAVEL_TYPE":
       return { ...state, travelType: payload };
     case "SET_PASSENGERS":
@@ -41,7 +44,32 @@ interface SearchFormProps {
   defaultSearchData?: SearchData | null,
 }
 
-export default function SearchForm({ defaultSearchData }: SearchFormProps) {
+const citiesLoader = function (search: string) {
+  return fetch(`/api/cities/?search=${search}`)
+    .then((response) => response.json());
+};
+
+
+// Механизм работы c TanStack Query. Все запросы делаются
+// объектом, который создается через конструктор QueryClient.
+// Поэтому первым делом нужно создать такой объект.
+const queryClient = new QueryClient();
+
+// Этот объект используется для отправки запросов по всему приложению
+// и хуки используют этот объект, поэтому должен существовать некий
+// контекст, который дает доступ к этому объекту. Контекст создается
+// внутри объекта QueryClient, а провайдер для него — 
+// в теге <QueryClientProvider>. Если бы у нас было больше одного компонента,
+// который делает запросы, мы бы сохранили этот QueryClient на самом верхнем
+// уровне приложения, но поскольку у нас только один такой компонет, 
+// мы создаем его версию, обернутую в контекст.
+export default function SearchFormWithQueryClient(props: SearchFormProps) {
+  return <QueryClientProvider client={queryClient}>
+    <SearchForm {...props} />
+  </QueryClientProvider>
+}
+
+function SearchForm({ defaultSearchData }: SearchFormProps) {
   const [searchData, dispatch] = useReducer(searchDataReducer, defaultSearchData ?? {
     travelType: TravelType.ROUND_TRIP,
     passengers: 2,
@@ -54,6 +82,33 @@ export default function SearchForm({ defaultSearchData }: SearchFormProps) {
   const validationMessages = useMemo(() => {
     return getValidationMessages(searchData);
   }, [searchData]);
+
+  // Теперь мы можем пользоваться хуками для запросов. Таких хуков много,
+  // но нам пригодятся два — useQuery и useQueryClient.
+  // Хук useQuery нужен для того, чтобы сделать запрос к данным пока
+  // компонент загружается. Этот хук возвращает состояние загрузки
+  // и полученные данные
+  const { isPending: isPreloading, data: queriedDefaultCities = [] as readonly DataListOption[] } = useQuery<readonly DataListOption[]>({
+    queryKey: ["cities", ""],
+    // Для запроса пользуемся обычным fetch
+    queryFn: () => citiesLoader("") as Promise<readonly DataListOption[]>,
+  });
+
+  // Хук useQueryClient позволяет отправлять кастомные запросы 
+  // в любой момент времени...
+  const queryClient = useQueryClient();
+
+  // ...поэтому на основе объекта, который возвращается из этого хука
+  // мы создадим загрузчик для наших инпутов и этот загрузчик
+  // будет заниматься запросами на сервер...
+  const loader = async function (search: string): Promise<readonly DataListOption[]> {
+    return queryClient.fetchQuery<readonly DataListOption[]>({
+      queryKey: ["cities", search],
+      // ...с помощью той же самой функции, которой мы загружаем и исходные
+      // данные.
+      queryFn: () => citiesLoader(search) as Promise<readonly DataListOption[]>,
+    });
+  };
 
   return <form className={styles.search} method="GET" action="/search">
     <fieldset className={`${styles.searchField} ${styles.searchFieldInline}`}>
@@ -96,34 +151,46 @@ export default function SearchForm({ defaultSearchData }: SearchFormProps) {
 
     <fieldset className={styles.searchField}>
       <label className={styles.searchFieldLabel}>Departure</label>
-      <input
-        className={styles.searchInput}
-        placeholder="Your City/Station"
-        type="text"
-        id="search-departure"
-        name="search-departure"
-        value={searchData.departure}
-        onChange={(evt) => dispatch({
-          type: "SET_DEPARTURE",
-          payload: evt.target.value,
-        })}
-      />
+      {
+        // Ну и остается только добавить пару прелоадеров на этапе
+        // исходной загрузки списка популярных городов
+        isPreloading
+          ? <input type="text" className={styles.searchInput} disabled placeholder="Loading cities..." />
+          : <InputWithSuggest
+            className={styles.searchInput}
+            defaultOptions={queriedDefaultCities}
+            placeholder={"Your City/Station"}
+            id="search-departure"
+            name="search-departure"
+            value={searchData.departure}
+            onChange={(evt: ChangeEvent<HTMLInputElement>) => dispatch({
+              type: "SET_DEPARTURE",
+              payload: evt.target.value,
+            })}
+            loader={loader}
+          />
+      }
     </fieldset>
 
     <fieldset className={styles.searchField}>
       <label className={styles.searchFieldLabel}>Arrival</label>
-      <input
-        className={styles.searchInput}
-        placeholder="Where To?"
-        type="text"
-        id="search-arrival"
-        name="search-arrival"
-        value={searchData.arrival}
-        onChange={(evt) => dispatch({
-          type: "SET_ARRIVAL",
-          payload: evt.target.value,
-        })}
-      />
+      {
+        isPreloading
+          ? <input type="text" className={styles.searchInput} disabled placeholder="Loading cities..." />
+          : <InputWithSuggest
+              className={styles.searchInput}
+              defaultOptions={queriedDefaultCities}
+              placeholder={"Where To?"}
+              id="search-arrival"
+              name="search-arrival"
+              value={searchData.arrival}
+              onChange={(evt: ChangeEvent<HTMLInputElement>) => dispatch({
+                type: "SET_ARRIVAL",
+                payload: evt.target.value,
+              })}
+              loader={loader}
+            />
+      }
     </fieldset>
 
     <fieldset className={styles.searchField}>
