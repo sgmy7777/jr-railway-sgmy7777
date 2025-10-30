@@ -118,19 +118,17 @@ function getFallbackStations(): RailwayStation[] {
 export async function GET(request: Request) {
     const requestURL = new URL(request.url);
     const search = requestURL.searchParams;
-    const searchString = search.get("search")
-        ? (search.get("search") as string).toLowerCase().trim()
-        : null;
+    const searchString = search.get("search")?.toLowerCase().trim() || "";
 
     try {
         const allStations = await getAllStations();
 
         let filteredStations: RailwayStation[];
 
-        if (!searchString) {
-            // Возвращаем популярные станции когда нет поиска
+        if (searchString.length === 0) {
+            // Возвращаем популярные станции когда инпут пустой
             filteredStations = allStations
-                .filter(station => isPopularStation(station))
+                .filter(station => getFallbackStations())
                 .slice(0, 20);
         } else {
             // Поиск станций

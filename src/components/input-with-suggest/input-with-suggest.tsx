@@ -44,14 +44,7 @@ export default function InputWithSuggest(props: InputWithSuggestProps) {
     });
 
     useEffect(function () {
-        if (inputValue.length < 2) {
-            setOptionsState({
-                state: "idle",
-                data: [...defaultOptions],
-            });
-            return;
-        }
-
+        // Всегда загружаем данные при изменении инпута
         setOptionsState({
             ...optionsState,
             state: "loading",

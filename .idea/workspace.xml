@@ -5,11 +5,9 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="0fb700b6-a05d-451f-b691-9b8b1a865e1e" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/app/api/cities/route.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/api/cities/route.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/components/input-with-suggest/input-with-suggest.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/input-with-suggest/input-with-suggest.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/types/data-list.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/types/data-list.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -106,7 +104,7 @@
       <workItem from="1761223007523" duration="189000" />
       <workItem from="1761223216298" duration="9863000" />
       <workItem from="1761543437254" duration="8443000" />
-      <workItem from="1761745634967" duration="5429000" />
+      <workItem from="1761745634967" duration="7495000" />
     </task>
     <servers />
   </component>
